@@ -18,7 +18,7 @@ const MANIFEST = readFileSync(
   "utf8",
 );
 
-/** The bag's declared name, which its auto-trait turns into a namespace. */
+/** The bag's declared name, which is also its default tool namespace. */
 const MANIFEST_NAME = /^name:\s*(\S+)/m.exec(MANIFEST)?.[1] ?? "";
 
 describe("tool exports", () => {
@@ -36,14 +36,13 @@ describe("tool exports", () => {
       });
 
       /**
-       * The namespace has to equal the bag name. The auto-trait that grants
-       * these tools is derived before the entry module is introspected, so it
-       * falls back to the bag name; any other namespace grants something no
-       * tool publishes and every session sees zero tools while `bag show`
-       * still reports the bag enabled. That failure is silent, which is why it
-       * is pinned here against the manifest rather than to a literal.
+       * The namespace has to equal the bag name so packing the bag exposes
+       * every tool under its expected namespace. Any other namespace publishes
+       * under a prefix no session selects and every session sees zero tools
+       * while `bag show` still reports the bag enabled. That failure is silent,
+       * which is why it is pinned here against the manifest rather than to a literal.
        */
-      it("is in a namespace the bag's own trait grants", () => {
+      it("matches the bag name so packing the bag exposes every tool", () => {
         expect(tool.namespace).toBe(MANIFEST_NAME);
       });
 
@@ -98,7 +97,7 @@ describe("manifest agreement", () => {
   it("defers only tools that exist", () => {
     // A deferred name with no matching tool is silently ignored, leaving the
     // tool in tools/list where the manifest says it should not be.
-    const deferred = [...MANIFEST.matchAll(/^\s+- (\w+)$/gm)].map((m) => m[1]);
+    const deferred = [...MANIFEST.matchAll(/^\s+- (\w+):\s*deferred$/gm)].map((m) => m[1]);
     expect(deferred).toEqual(["list_templates", "read_table", "diff_documents", "unblock_document"]);
     for (const name of deferred) {
       expect(allTools.some((t) => t.name === name), `${name} must exist`).toBe(true);

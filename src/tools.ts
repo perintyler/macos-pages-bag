@@ -17,7 +17,7 @@
  * regardless.
  */
 
-import { defineTool } from "@barry-rocks/sdk/bags";
+import { defineTool } from "@barry-rocks/sdk/tools";
 import { existsSync } from "node:fs";
 import { mkdtemp, readdir, readFile, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -56,12 +56,11 @@ import {
 } from "./scripts.js";
 
 /**
- * Matches the bag name deliberately. A bag's auto-trait grants its tools'
- * namespaces, but the registry derives that trait before it has introspected
- * the entry module — with no tools loaded yet it falls back to the bag name
- * (auto-traits.ts, `ownNamespaces`). A namespace that differs from the bag name
- * therefore grants something no tool publishes, and every session gets zero
- * tools while `bag show` still reports the bag enabled.
+ * Matches the bag name deliberately. Packing a bag exposes tools under its
+ * declared namespace, which defaults to the bag name. A namespace that differs
+ * from the bag name without an explicit declaration publishes under a prefix
+ * no session selects, so every session gets zero tools while `bag show` still
+ * reports the bag enabled.
  */
 const NAMESPACE = "macos-pages";
 const PAGES_APP = "/Applications/Pages.app";
