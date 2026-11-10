@@ -1,18 +1,22 @@
 name: macos-pages
 description: Apple Pages — author, read, edit and export documents on macOS
 
-instructions: |
-  Pages documents are driven through AppleScript, so Pages must be installed and
-  this machine must allow automation of it.
+context:
+  macos-pages:
+    description: Instructions for the macos-pages bag
+    load: always
+    text: |
+      Pages documents are driven through AppleScript, so Pages must be installed and
+      this machine must allow automation of it.
 
-  - Paths must be absolute.
-  - create_document takes plain text; newlines separate paragraphs. There is no
-    markdown support — use edit_document for formatting, or the md_to_pdf bag if
-    styled markdown output is what is wanted.
-  - Setting body text replaces a template's own content, so templates other than
-    Blank are best-effort.
-  - The bag never closes or quits a document you have open; it refuses to write
-    to one instead.
+      - Paths must be absolute.
+      - create_document takes plain text; newlines separate paragraphs. There is no
+        markdown support — use edit_document for formatting, or the md_to_pdf bag if
+        styled markdown output is what is wanted.
+      - Setting body text replaces a template's own content, so templates other than
+        Blank are best-effort.
+      - The bag never closes or quits a document you have open; it refuses to write
+        to one instead.
 
 tools:
   - list_templates: deferred
