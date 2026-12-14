@@ -121,6 +121,7 @@ export const status = defineTool({
   description:
     "Check whether Pages is installed, running, and controllable. Does not launch Pages.",
   schema: {},
+  paths: [],
   handler: async () => {
     const installed = existsSync(PAGES_APP);
     if (!installed) {
@@ -170,6 +171,7 @@ export const listDocuments = defineTool({
   description:
     "List documents currently open in Pages, with their paths and whether they have unsaved changes. Returns an empty list when Pages is not running.",
   schema: {},
+  paths: [],
   handler: async () => ({ documents: await openDocuments() }),
   cliFormat: (result) => {
     const { documents } = result as { documents: OpenDocument[] };
@@ -197,6 +199,7 @@ export const createDocument = defineTool({
       ),
     overwrite: z.boolean().default(false).describe("Replace the file if it already exists"),
   },
+  paths: ["path"],
   handler: async ({ path, text, template, overwrite }) => {
     await requireWritableTarget(path, "path");
     await requireOverwriteAllowed(path, overwrite, "path");
@@ -227,6 +230,7 @@ export const readDocument = defineTool({
       .describe("Read only this box, numbered as read_document reports them. Omit for the whole document."),
     group: z.number().int().min(1).optional().describe("1-based group number, when the box is inside a group"),
   },
+  paths: ["path"],
   handler: async ({ path, shape, group }) => {
     const resolved = await requireExistingFile(path, "path");
 
@@ -255,6 +259,7 @@ export const inspectDocument = defineTool({
   schema: {
     path: z.string().describe("Absolute path to a .pages document"),
   },
+  paths: ["path"],
   handler: async ({ path }) => {
     const resolved = await requireExistingFile(path, "path");
     const [paragraphs, words, characters, pages, sections, tables, images, shapes, groups] =
@@ -299,6 +304,7 @@ export const editDocument = defineTool({
       .default(false)
       .describe("Apply the edits, render the result, then roll back. Nothing is saved."),
   },
+  paths: ["path", "operations[].file"],
   handler: async ({ path, operations, preview }) => {
     const resolved = await requireExistingFile(path, "path");
     await refuseIfOpen(resolved);
@@ -402,6 +408,7 @@ export const exportDocument = defineTool({
     format: exportFormatSchema.describe("Output format"),
     overwrite: z.boolean().default(false).describe("Replace the destination if it exists"),
   },
+  paths: ["source", "destination"],
   handler: async ({ source, destination, format, overwrite }) => {
     const resolved = await requireExistingFile(source, "source");
     await requireWritableTarget(destination, "destination");
@@ -434,6 +441,7 @@ export const convertDocuments = defineTool({
       .describe("Where to write results (defaults to the source directory)"),
     overwrite: z.boolean().default(false).describe("Replace existing output files"),
   },
+  paths: ["directory", "outputDirectory"],
   handler: async ({ directory, format, outputDirectory, overwrite }) => {
     const target = outputDirectory ?? directory;
     await requireWritableTarget(join(target, "probe"), "outputDirectory");
@@ -525,6 +533,7 @@ export const checkFit = defineTool({
   schema: {
     path: z.string().describe("Absolute path to a .pages document"),
   },
+  paths: ["path"],
   handler: async ({ path }) => {
     const resolved = await requireExistingFile(path, "path");
 
@@ -567,6 +576,7 @@ export const readFormatted = defineTool({
       .default(false)
       .describe("Include every styled run. Off by default — a long document has hundreds."),
   },
+  paths: ["path"],
   handler: async ({ path, includeRuns }) => {
     const resolved = await requireExistingFile(path, "path");
     const paragraphs = await readParagraphs(resolved);
@@ -616,6 +626,7 @@ export const restoreStyling = defineTool({
       .describe("The face plain body text should wear. The whole box is reset to this first, then styled runs go on top. Pass \"\" to skip the reset and only add styling."),
     baseSize: z.number().positive().optional().describe("The size plain body text should wear"),
   },
+  paths: ["path"],
   handler: async ({ path, shape, group, runs, baseFace, baseSize }) => {
     const resolved = await requireExistingFile(path, "path");
 
@@ -713,6 +724,7 @@ export const replaceText = defineTool({
       .optional()
       .describe("Where to write the result (defaults to replacing the source document)"),
   },
+  paths: ["path", "destination"],
   handler: async ({ path, replacements, destination }) => {
     const resolved = await requireExistingFile(path, "path");
     const target = destination ?? resolved;
@@ -769,6 +781,7 @@ export const listTextRuns = defineTool({
     path: z.string().describe("Absolute path to a .pages document"),
     contains: z.string().optional().describe("Only runs containing this text"),
   },
+  paths: ["path"],
   handler: async ({ path, contains }) => {
     const resolved = await requireExistingFile(path, "path");
 
@@ -799,6 +812,7 @@ export const diffDocuments = defineTool({
     against: z.string().optional().describe("Absolute path to a second .pages document"),
     text: z.string().optional().describe("Text to compare against, instead of a second document"),
   },
+  paths: ["path", "against"],
   handler: async ({ path, against, text }) => {
     if ((against === undefined) === (text === undefined)) {
       throw new PreflightError("Pass exactly one of `against` (a document) or `text`.");
@@ -850,6 +864,7 @@ export const unblockDocument = defineTool({
   schema: {
     path: z.string().describe("Absolute path to a .pages document"),
   },
+  paths: ["path"],
   handler: async ({ path }) => {
     const resolved = await requireExistingFile(path, "path");
     const result = await unblock(resolved);
@@ -878,6 +893,7 @@ export const renderDocumentTool = defineTool({
       .describe("Absolute path for the .png (defaults to alongside the document)"),
     width: z.number().int().min(200).max(4000).default(1200).describe("Image width in pixels"),
   },
+  paths: ["path", "destination"],
   handler: async ({ path, destination, width }) => {
     const resolved = await requireExistingFile(path, "path");
     const target = destination ?? resolved.replace(/\.pages$/, "") + "-preview.png";
@@ -909,6 +925,7 @@ export const listTemplates = defineTool({
   name: "list_templates",
   description: "List the Pages templates available for create_document.",
   schema: {},
+  paths: [],
   handler: async () => {
     const output = await runScript(LIST_TEMPLATES_SCRIPT);
     return { templates: output ? output.split("\n") : [] };
@@ -925,6 +942,7 @@ export const readTable = defineTool({
     path: z.string().describe("Absolute path to a .pages document"),
     table: z.number().int().min(1).default(1).describe("1-based table number"),
   },
+  paths: ["path"],
   handler: async ({ path, table }) => {
     const resolved = await requireExistingFile(path, "path");
     const output = await runScript(READ_TABLE_SCRIPT, [resolved, String(table)]);
